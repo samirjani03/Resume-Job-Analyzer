@@ -6,12 +6,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from app.config import settings, BASE_DIR
-from app.database import engine, Base
+from app.database import engine, Base, ensure_schema_columns
 from app.models import db_models  # Ensures models are registered
 from app.api import jobs, resumes, analyze, search, history, interviews, settings as settings_api
 
-# Create database tables automatically on startup
+# Create database tables automatically on startup and apply lightweight column upgrades
 Base.metadata.create_all(bind=engine)
+ensure_schema_columns()
 
 
 def _find_dist() -> Path | None:

@@ -7,7 +7,7 @@ from app.schemas.schemas import JobDescriptionCreate, JobDescriptionResponse
 from app.services.document_parser import DocumentParser
 from app.services.llm_analyzer import llm_analyzer
 from app.services.vector_store import vector_store
-from app.core.deps import provider_context, enforce_quota
+from app.core.deps import provider_context, enforce_quota, get_device_id, scope_query_by_device
 from app.services.providers.base import ProviderContext
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
@@ -20,6 +20,7 @@ async def create_job(
     file: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
     _quota: None = Depends(enforce_quota),
+    device_id: Optional[str] = Depends(get_device_id),
     ctx: ProviderContext = Depends(provider_context)
 ):
     text_content = ""
@@ -37,6 +38,7 @@ async def create_job(
     parsed_profile = await llm_analyzer.parse_open_schema_profile(text_content, is_job=True, ctx=ctx)
 
     job_db = JobDescription(
+        device_id=device_id,
         title=title or parsed_profile.get("canonical_title", "Backend Engineer"),
         company=company,
         raw_text=text_content,
@@ -56,12 +58,21 @@ async def create_job(
     return job_db
 
 @router.get("/", response_model=List[JobDescriptionResponse])
-def list_jobs(db: Session = Depends(get_db)):
-    return db.query(JobDescription).order_by(JobDescription.created_at.desc()).all()
+def list_jobs(
+    db: Session = Depends(get_db),
+    device_id: Optional[str] = Depends(get_device_id),
+):
+    query = scope_query_by_device(db.query(JobDescription), JobDescription, device_id)
+    return query.order_by(JobDescription.created_at.desc()).all()
 
 @router.get("/{job_id}", response_model=JobDescriptionResponse)
-def get_job(job_id: int, db: Session = Depends(get_db)):
-    job = db.query(JobDescription).filter(JobDescription.id == job_id).first()
+def get_job(
+    job_id: int,
+    db: Session = Depends(get_db),
+    device_id: Optional[str] = Depends(get_device_id),
+):
+    query = scope_query_by_device(db.query(JobDescription), JobDescription, device_id)
+    job = query.filter(JobDescription.id == job_id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job Description not found.")
     return job

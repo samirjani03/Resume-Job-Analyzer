@@ -1,14 +1,19 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from typing import List, Dict, Any
+from typing import Optional
 from app.database import get_db
 from app.models.db_models import AnalysisResult, JobDescription
+from app.core.deps import get_device_id, scope_query_by_device
 
 router = APIRouter(prefix="/history", tags=["History"])
 
 @router.get("/")
-def get_analysis_history(db: Session = Depends(get_db)):
-    analyses = db.query(AnalysisResult).order_by(AnalysisResult.created_at.desc()).limit(20).all()
+def get_analysis_history(
+    db: Session = Depends(get_db),
+    device_id: Optional[str] = Depends(get_device_id),
+):
+    query = scope_query_by_device(db.query(AnalysisResult), AnalysisResult, device_id)
+    analyses = query.order_by(AnalysisResult.created_at.desc()).limit(20).all()
     history = []
     
     for item in analyses:

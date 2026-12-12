@@ -38,6 +38,8 @@ class LightweightVectorStore:
     @property
     def model(self):
         """Lazy load embedding model on demand (fastembed = ONNX, no torch)."""
+        if settings.DISABLE_LOCAL_EMBEDDINGS:
+            return None
         if self._model is None:
             try:
                 from fastembed import TextEmbedding

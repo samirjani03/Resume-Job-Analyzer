@@ -7,6 +7,7 @@ class JobDescription(Base):
     __tablename__ = "job_descriptions"
 
     id = Column(Integer, primary_key=True, index=True)
+    device_id = Column(String(64), nullable=True, index=True)
     title = Column(String(255), nullable=False, default="Untitled Position")
     company = Column(String(255), nullable=True)
     raw_text = Column(Text, nullable=False)
@@ -20,6 +21,7 @@ class CandidateResume(Base):
     __tablename__ = "candidate_resumes"
 
     id = Column(Integer, primary_key=True, index=True)
+    device_id = Column(String(64), nullable=True, index=True)
     candidate_name = Column(String(255), nullable=True, default="Unknown Candidate")
     file_name = Column(String(255), nullable=False)
     file_type = Column(String(50), nullable=False)
@@ -60,6 +62,7 @@ class AnalysisResult(Base):
     __tablename__ = "analysis_results"
 
     id = Column(Integer, primary_key=True, index=True)
+    device_id = Column(String(64), nullable=True, index=True)
     mode = Column(String(50), nullable=False, default="recruiter")
     job_id = Column(Integer, ForeignKey("job_descriptions.id"), nullable=True)
     candidate_ids = Column(JSON, nullable=False)

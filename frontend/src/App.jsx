@@ -74,8 +74,21 @@ export default function App() {
         providerStatus={providerStatus}
       />
 
+      {/* Hosted-mode onboarding banner (never shown in local mode) */}
+      {providerStatus?.require_provider && !providerStatus?.configured && (
+        <div className="bg-blue-950/70 border-b border-blue-500/30 px-4 py-2.5 text-center text-xs sm:text-sm text-blue-200 flex flex-wrap items-center justify-center gap-2">
+          <span>🔑 Public Hosted Mode: Paste your own free Gemini, OpenRouter, or Ollama Cloud API key to start.</span>
+          <button
+            onClick={() => setIsSettingsOpen(true)}
+            className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition"
+          >
+            Paste API Key
+          </button>
+        </div>
+      )}
+
       {/* Main Content Workspace */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {activeMode === 'recruiter' ? (
           <RecruiterDashboard
             redactPii={redactPii}

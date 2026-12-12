@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "ParagonAI/voldemort-codex-cloud-preview:gemma4"  # Falls back gracefully to llama3.1:8b or qwen3 if available
     EMBEDDING_MODEL: str = "BAAI/bge-m3"  # Fallback to sentence-transformers/all-MiniLM-L6-v2 if BGE-M3 download takes time
+    DISABLE_LOCAL_EMBEDDINGS: bool = False  # Set True on 512MB free hosts to skip loading heavy ONNX models into RAM
 
     # Multi-provider settings
     DEFAULT_PROVIDER: str = "ollama"           # ollama | ollama_cloud | gemini | openrouter

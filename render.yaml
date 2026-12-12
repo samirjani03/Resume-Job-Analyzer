@@ -1,19 +1,21 @@
 services:
   - type: web
     name: talentmatch-backend
-    runtime: python
-    rootDir: backend
-    buildCommand: pip install --no-cache-dir -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    runtime: docker
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
+      - key: SERVE_FRONTEND
+        value: "true"
       - key: REQUIRE_PROVIDER
+        value: "true"
+      - key: DISABLE_LOCAL_EMBEDDINGS
         value: "true"
       - key: DAILY_QUOTA
         value: "20"
       - key: ALLOWED_ORIGINS
-        value: "https://talentmatch.vercel.app"
+        value: "*"
       - key: ENCRYPTION_KEY
         generateValue: true
       - key: DATABASE_URL
-        value: sqlite:///./talentmatch.db
+        value: sqlite:////data/talentmatch.db

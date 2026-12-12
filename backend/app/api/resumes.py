@@ -9,7 +9,7 @@ from app.services.document_parser import DocumentParser
 from app.services.pii_redactor import PIIRedactor
 from app.services.llm_analyzer import llm_analyzer
 from app.services.vector_store import vector_store
-from app.core.deps import provider_context, enforce_quota
+from app.core.deps import provider_context, enforce_quota, get_device_id, scope_query_by_device
 from app.services.providers.base import ProviderContext
 
 DEGREE_KEYWORDS = ["bachelor", "master", "phd", "b.s", "b.sc", "b.tech", "m.s", "m.sc", "m.tech", "degree", "university", "college", "gpa", "diploma", "education"]
@@ -58,6 +58,7 @@ async def upload_resumes(
     redact_pii: bool = Form(False),
     db: Session = Depends(get_db),
     _quota: None = Depends(enforce_quota),
+    device_id: Optional[str] = Depends(get_device_id),
     ctx: ProviderContext = Depends(provider_context)
 ):
     saved_candidates = []
@@ -80,6 +81,7 @@ async def upload_resumes(
         candidate_name = extract_clean_candidate_name(sanitized_text, parsed_profile, file.filename)
 
         candidate_db = CandidateResume(
+            device_id=device_id,
             candidate_name=candidate_name,
             file_name=file.filename,
             file_type=file.filename.split('.')[-1].upper(),
@@ -107,5 +109,9 @@ async def upload_resumes(
     return saved_candidates
 
 @router.get("/", response_model=List[CandidateResponse])
-def list_resumes(db: Session = Depends(get_db)):
-    return db.query(CandidateResume).order_by(CandidateResume.created_at.desc()).all()
+def list_resumes(
+    db: Session = Depends(get_db),
+    device_id: Optional[str] = Depends(get_device_id),
+):
+    query = scope_query_by_device(db.query(CandidateResume), CandidateResume, device_id)
+    return query.order_by(CandidateResume.created_at.desc()).all()

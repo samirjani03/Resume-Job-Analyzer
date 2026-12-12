@@ -1,19 +1,22 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from typing import List, Dict, Any
+from typing import Optional
 from app.database import get_db
 from app.models.db_models import CandidateResume
 from app.services.vector_store import vector_store
+from app.core.deps import get_device_id, scope_query_by_device
 
 router = APIRouter(prefix="/search", tags=["Search"])
 
 @router.get("/")
 def search_candidates(
     q: str = Query(..., description="Natural language search query e.g. 'FastAPI developers with Docker'"),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    device_id: Optional[str] = Depends(get_device_id),
 ):
     """Semantic vector search across candidate resumes."""
-    candidates = db.query(CandidateResume).all()
+    query = scope_query_by_device(db.query(CandidateResume), CandidateResume, device_id)
+    candidates = query.all()
     if not candidates:
         return {"query": q, "results": []}
 

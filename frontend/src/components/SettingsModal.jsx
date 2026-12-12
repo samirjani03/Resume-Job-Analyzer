@@ -26,11 +26,16 @@ export default function SettingsModal({ isOpen, onClose, onSaved }) {
     setNotice(null);
     Promise.all([getProviderCatalog(), getProviderStatus()])
       .then(([cat, st]) => {
-        setCatalog(cat);
+        const visibleCat = st?.require_provider ? cat.filter((p) => p.id !== 'ollama') : cat;
+        setCatalog(visibleCat);
         setStatus(st);
-        if (cat.length > 0) setProvider(st?.configured ? st.provider : cat[0].id);
-        setModel(st?.model || '');
-        setBaseUrl(st?.base_url || 'http://localhost:11434');
+        const preferred = st?.configured
+          ? st.provider
+          : (visibleCat.find((p) => p.id === 'gemini')?.id || visibleCat[0]?.id || 'gemini');
+        setProvider(preferred);
+        const preferredObj = visibleCat.find((p) => p.id === preferred);
+        setModel(st?.configured ? (st?.model || '') : (preferredObj?.default_models?.[0] || ''));
+        setBaseUrl(st?.base_url || (preferredObj?.requires_base_url ? (preferred === 'ollama_cloud' ? 'https://ollama.com/v1' : 'http://localhost:11434') : ''));
       })
       .catch((err) => setNotice({ type: 'err', text: err.message }));
   }, [isOpen]);
@@ -51,12 +56,13 @@ export default function SettingsModal({ isOpen, onClose, onSaved }) {
     setNotice(null);
     const p = catalog.find((x) => x.id === id);
     const saved = savedKeys[id];
+    const defaultUrl = id === 'ollama_cloud' ? 'https://ollama.com/v1' : (p?.requires_base_url ? 'http://localhost:11434' : '');
     if (saved) {
       setModel(saved.model || (p?.default_models?.[0] || ''));
-      setBaseUrl(saved.base_url || (p?.requires_base_url ? 'http://localhost:11434' : ''));
+      setBaseUrl(saved.base_url || defaultUrl);
     } else {
       setModel(p?.default_models?.[0] || '');
-      setBaseUrl(p?.requires_base_url ? 'http://localhost:11434' : '');
+      setBaseUrl(defaultUrl);
       setApiKey('');
     }
   };
@@ -118,7 +124,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }) {
 
   const savedHint = activeSaved
     ? `Saved key ••••${activeSaved.last4 || '???'} — type a new one to replace it.`
-    : 'Key is encrypted at rest (Fernet AES). Never shown again after saving.';
+    : 'Encrypted with AES (Fernet) on the server, never returned to the browser, and removable anytime.';
 
   const quotaPct = status ? Math.min(100, Math.round((status.quota_used / status.quota_limit) * 100)) : 0;
 
@@ -231,7 +237,7 @@ export default function SettingsModal({ isOpen, onClose, onSaved }) {
           list="model-options"
           value={model}
           onChange={(e) => setModel(e.target.value)}
-          placeholder="gemini-2.5-flash"
+          placeholder={current?.default_models?.[0] || 'Enter model name'}
           className="w-full bg-gray-800/60 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500"
         />
         <datalist id="model-options">

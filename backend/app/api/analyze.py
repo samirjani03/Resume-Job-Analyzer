@@ -5,7 +5,7 @@ from app.database import get_db
 from app.models.db_models import JobDescription, CandidateResume, AnalysisResult
 from app.schemas.schemas import AnalysisRequest, AnalysisResponse
 from app.services.llm_analyzer import llm_analyzer
-from app.core.deps import provider_context, enforce_quota
+from app.core.deps import provider_context, enforce_quota, get_device_id, scope_query_by_device
 from app.services.providers.base import ProviderContext
 
 router = APIRouter(prefix="/analyze", tags=["Analysis"])
@@ -15,9 +15,11 @@ async def run_analysis(
     request: AnalysisRequest,
     db: Session = Depends(get_db),
     _quota: None = Depends(enforce_quota),
+    device_id: Optional[str] = Depends(get_device_id),
     ctx: ProviderContext = Depends(provider_context)
 ):
-    candidates = db.query(CandidateResume).filter(CandidateResume.id.in_(request.candidate_ids)).all()
+    cand_query = scope_query_by_device(db.query(CandidateResume), CandidateResume, device_id)
+    candidates = cand_query.filter(CandidateResume.id.in_(request.candidate_ids)).all()
     if not candidates:
         raise HTTPException(status_code=404, detail="Selected candidates not found.")
 
@@ -29,7 +31,8 @@ async def run_analysis(
     elif request.target_role and request.target_role.strip():
         job_text = f"Target Role: {request.target_role.strip()}. Requires core domain competencies, relevant project portfolio, and practical experience in {request.target_role.strip()}."
     elif request.job_id:
-        job = db.query(JobDescription).filter(JobDescription.id == request.job_id).first()
+        job_query = scope_query_by_device(db.query(JobDescription), JobDescription, device_id)
+        job = job_query.filter(JobDescription.id == request.job_id).first()
         if job:
             job_text = job.raw_text
 
@@ -94,6 +97,7 @@ async def run_analysis(
         }
 
     analysis_db = AnalysisResult(
+        device_id=device_id,
         mode=request.mode,
         job_id=request.job_id if request.job_id else None,
         candidate_ids=request.candidate_ids,
@@ -113,8 +117,13 @@ async def run_analysis(
     return analysis_db
 
 @router.get("/{analysis_id}", response_model=AnalysisResponse)
-def get_analysis(analysis_id: int, db: Session = Depends(get_db)):
-    result = db.query(AnalysisResult).filter(AnalysisResult.id == analysis_id).first()
+def get_analysis(
+    analysis_id: int,
+    db: Session = Depends(get_db),
+    device_id: Optional[str] = Depends(get_device_id),
+):
+    query = scope_query_by_device(db.query(AnalysisResult), AnalysisResult, device_id)
+    result = query.filter(AnalysisResult.id == analysis_id).first()
     if not result:
         raise HTTPException(status_code=404, detail="Analysis result not found.")
     return result

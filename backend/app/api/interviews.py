@@ -14,7 +14,7 @@ from app.schemas.schemas import (
     InterviewSessionOut,
     InterviewStartRequest,
 )
-from app.core.deps import enforce_quota, get_device_id, provider_context
+from app.core.deps import enforce_quota, get_device_id, provider_context, scope_query_by_device
 from app.services.providers.base import ProviderContext
 from app.services.interview import interview_service, report_dispatcher
 
@@ -59,7 +59,7 @@ async def start_interview(
 ):
     """Creates an interview session and asks the tailored opening question."""
     candidate = (
-        db.query(CandidateResume)
+        scope_query_by_device(db.query(CandidateResume), CandidateResume, device_id)
         .filter(CandidateResume.id == request.candidate_id)
         .first()
     )
@@ -68,7 +68,11 @@ async def start_interview(
 
     job = None
     if request.job_id:
-        job = db.query(JobDescription).filter(JobDescription.id == request.job_id).first()
+        job = (
+            scope_query_by_device(db.query(JobDescription), JobDescription, device_id)
+            .filter(JobDescription.id == request.job_id)
+            .first()
+        )
 
     if request.mode not in ("recruiter", "student"):
         raise HTTPException(status_code=422, detail="mode must be 'recruiter' or 'student'.")

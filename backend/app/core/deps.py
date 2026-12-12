@@ -98,3 +98,12 @@ def provider_context(
 ) -> ProviderContext:
     """Resolved provider configuration passed into llm_analyzer for this request."""
     return resolve_context(db, device_id)
+
+
+def scope_query_by_device(query, model, device_id: Optional[str]):
+    """In hosted mode (REQUIRE_PROVIDER=True), isolate records per anonymous device."""
+    if not settings.REQUIRE_PROVIDER:
+        return query
+    if not device_id:
+        return query.filter(False)
+    return query.filter(model.device_id == device_id)
