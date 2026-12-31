@@ -3,6 +3,8 @@ services:
     name: talentmatch-backend
     runtime: docker
     plan: free
+    region: virginia
+    autoDeployTrigger: commit
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
