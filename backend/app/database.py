@@ -7,10 +7,12 @@ from app.config import settings
 
 
 def _normalize_db_url(url: str) -> str:
-    """Normalize Heroku/Neon-style URLs for SQLAlchemy + psycopg2 compatibility."""
+    """Normalize Heroku/Neon-style URLs for SQLAlchemy 2.1+ with psycopg2-binary."""
     if url.startswith("postgres://"):
-        url = "postgresql://" + url[len("postgres://"):]
-    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://"):]
+    if url.startswith("postgresql+psycopg2://"):
         parts = urlsplit(url)
         query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "channel_binding"]
         url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
