@@ -2,6 +2,7 @@ services:
   - type: web
     name: talentmatch-backend
     runtime: docker
+    plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
@@ -16,6 +17,6 @@ services:
       - key: ALLOWED_ORIGINS
         value: "*"
       - key: ENCRYPTION_KEY
-        generateValue: true
+        sync: false
       - key: DATABASE_URL
-        value: sqlite:////data/talentmatch.db
+        sync: false
